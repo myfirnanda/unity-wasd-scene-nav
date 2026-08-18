@@ -1,0 +1,12 @@
+.DS_Store
+*.user
+*.userprefs
+[Oo]bj/
+*.pidb
+*.suo
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
