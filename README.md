@@ -29,7 +29,10 @@ instead.
 
 ## Requirements
 
-- Unity 2020.1 or newer.
+- Unity 2020.1 or newer. Developed and tested against Unity 6 (6000.5).
+- Intended for a 3D, perspective Scene View. Orthographic and 2D-mode Scene
+  Views are not specifically handled — the toggle still works, but moving
+  along the camera's forward axis is not meaningful there.
 
 ## Installation
 
@@ -58,21 +61,22 @@ Add this line under `"dependencies"`:
 "com.firnanda.wasdscenenav": "https://github.com/myfirnanda/unity-wasd-scene-nav.git"
 ```
 
-## Setup (one-time, recommended)
+## Setup (optional)
 
-By default, Unity binds the letter **W** to the **Move Tool** shortcut. If you
-don't free it up, the first `W` press after opening a scene may switch tools
-instead of moving the camera (subsequent presses while navigation mode is on
-work fine, since the script consumes the key event, but it's worth avoiding
-the initial mix-up):
+Unity binds **W**, **E**, **Q** and friends to the transform tools
+(`Tools/Move`, `Tools/Rotate`, `Tools/View`, …). While navigation mode is
+**ON**, this package consumes those key events, so the tools do not switch
+while you're flying around — no configuration is required for that.
+
+The keys still switch tools normally while navigation mode is **OFF**, which
+is usually what you want. If you'd rather keep the letters permanently free
+for navigation:
 
 1. Open **Edit → Shortcuts...**
 2. Search for **"Tools"**.
 3. Rebind `Tools/Move` away from **W** (for example, to **E**), and shift the
    other tool shortcuts (`Tools/Rotate`, `Tools/Scale`, `Tools/Rect Tool`,
    `Tools/Transform Tool`) one key over so nothing collides.
-
-This step is optional but makes the two systems coexist cleanly.
 
 ## Usage
 
@@ -96,9 +100,15 @@ const float MoveSpeed = 10f;      // units per second
 const float BoostMultiplier = 3f; // multiplier applied while Shift is held
 ```
 
-Adjust these to taste, or extend `ComputeMove` to add vertical movement
-(<kbd>Q</kbd>/<kbd>E</kbd>), gamepad support, or a configurable speed exposed
-through **Preferences**.
+Adjust these to taste, or extend `ComputeMove` to change how movement is
+derived — for example locking forward motion to the horizontal plane
+(ignoring the camera's pitch), adding gamepad support, or exposing the speed
+as a setting under **Preferences**.
+
+Each toggle also writes a single line to the Console
+(`[WasdSceneNav] Navigation mode ON` / `OFF`). If you'd rather keep the
+Console quiet, delete that one `Debug.Log` call in `OnSceneGUI` — the
+on-screen indicator already conveys the same state.
 
 ## How it works
 
@@ -146,6 +156,49 @@ WASD + QE navigation keeps responding even though no mouse button is held.
 That is why this package suppresses the follow-up `ContextClick` event instead
 of the `MouseUp` itself: it stops the context menu from appearing without
 stranding Unity's clutch in an active state.
+
+## Troubleshooting
+
+**Nothing happens when I right-click.**
+Make sure the pointer is over the Scene View and that the click is a plain
+click — if the mouse moves more than a few pixels between press and release,
+it is treated as a drag and handed to Unity's native controls instead. The
+Console prints `[WasdSceneNav] Navigation mode ON` on a successful toggle.
+
+**WASD switches tools instead of moving the camera.**
+That means navigation mode is OFF. Check the bottom-left indicator; it must
+read `WASD NAV: ON` in green. See [Setup](#setup-optional) if you want the
+keys reserved permanently.
+
+**WASD and QE keep moving the camera even with navigation mode OFF.**
+This was a bug in v1.0.0, fixed in v1.0.1 — update the package. It left
+Unity's built-in fly mode stuck in an active state; see
+[Why the right-click release is never consumed](#why-the-right-click-release-is-never-consumed)
+for the full explanation.
+
+**The camera jumps a long distance the moment I enable navigation mode.**
+Also a v1.0.0 bug, fixed in v1.0.1. The frame-time accumulator was not reset
+when the mode was switched on, so the first frame applied a very large delta.
+
+## Changelog
+
+### 1.0.2
+
+- Removed the per-keystroke diagnostic logging added while tracking down the
+  v1.0.0 bugs. Toggling navigation mode still logs a single line.
+
+### 1.0.1
+
+- Fixed Unity's built-in fly mode staying active indefinitely after toggling
+  navigation mode off, which left WASD + QE moving the camera with no mouse
+  button held.
+- Fixed a large camera jump on the first frame after enabling navigation mode.
+- Added <kbd>Q</kbd>/<kbd>E</kbd> for downward/upward movement.
+- Added Unity `.meta` files so asset GUIDs stay stable across installs.
+
+### 1.0.0
+
+- Initial release.
 
 ## Contributing
 
