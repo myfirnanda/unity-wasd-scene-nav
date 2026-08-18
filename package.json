@@ -1,6 +1,6 @@
 {
   "name": "com.firnanda.wasdscenenav",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "WASD Scene Navigation",
   "description": "Toggle WASD camera navigation in the Scene View with a single right-click, instead of holding it down.",
   "unity": "2020.1",

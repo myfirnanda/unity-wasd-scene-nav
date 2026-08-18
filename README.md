@@ -17,6 +17,8 @@ instead.
 - **Click vs. drag detection** — dragging with the right mouse button still
   falls through to Unity's native orbit/flythrough controls, so nothing is
   broken.
+- **Same key layout as native flythrough** — <kbd>W</kbd>/<kbd>A</kbd>/<kbd>S</kbd>/<kbd>D</kbd>
+  to move, <kbd>Q</kbd>/<kbd>E</kbd> to go down/up.
 - **Shift to boost** — hold <kbd>Shift</kbd> while moving to go faster, same
   as native flythrough.
 - **On-screen indicator** — a small label in the bottom-left of the Scene
@@ -78,8 +80,8 @@ This step is optional but makes the two systems coexist cleanly.
    (a plain click, not a drag) to turn navigation mode **ON**. The
    bottom-left label turns green and shows `WASD NAV: ON`.
 2. Use **W / A / S / D** to move forward / left / back / right, relative to
-   the direction the Scene View camera is currently facing. Hold **Shift**
-   to move faster.
+   the direction the Scene View camera is currently facing, and **Q / E** to
+   move down / up along the world Y axis. Hold **Shift** to move faster.
 3. Right-click once more to turn navigation mode **OFF**.
 4. Right-click **and drag** at any time to use Unity's native orbit /
    flythrough controls as usual — that's unaffected by this package.
@@ -111,6 +113,39 @@ through **Preferences**.
 - Everything lives under an `Editor/` folder with its own `.asmdef` scoped to
   `"includePlatforms": ["Editor"]`, so none of this code is ever included in
   a player build.
+
+### Why the right-click release is never consumed
+
+This is worth knowing if you plan to fork or extend this package.
+
+Unity's own flythrough is implemented as a `ClutchShortcut` bound to
+`KeyCode.Mouse1` (see `SceneViewMotion.cs` in the Unity C# reference source).
+Pressing the right mouse button activates `CameraFlyModeContext`, which in turn
+enables the `W`/`A`/`S`/`D`/`Q`/`E` clutch shortcuts; releasing it is what ends
+that clutch and deactivates the context.
+
+The shortcut system filters incoming events like this:
+
+```csharp
+static readonly List<EventType> k_ShortcutEventFilter = new List<EventType>
+{
+    EventType.KeyDown, EventType.KeyUp, EventType.MouseDown,
+    EventType.MouseUp, EventType.MouseDrag, EventType.ScrollWheel
+};
+// ...
+if (!k_ShortcutEventFilter.Contains(evt.type))
+    return;
+```
+
+`EventType.Used` is not in that list. So calling `Event.Use()` on the right
+mouse `MouseUp` inside `duringSceneGui` makes the shortcut system skip it
+entirely — the clutch never receives its `ShortcutStage.End`,
+`CameraFlyModeContext` stays active indefinitely, and Unity's built-in
+WASD + QE navigation keeps responding even though no mouse button is held.
+
+That is why this package suppresses the follow-up `ContextClick` event instead
+of the `MouseUp` itself: it stops the context menu from appearing without
+stranding Unity's clutch in an active state.
 
 ## Contributing
 

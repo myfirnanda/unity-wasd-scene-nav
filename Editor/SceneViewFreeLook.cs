@@ -14,9 +14,10 @@ namespace Firnanda.WasdSceneNav
         const float BoostMultiplier = 3f;    // dikali speed pas Shift ditahan
 
         static bool navModeActive;
-        static bool wDown, aDown, sDown, dDown, shiftDown;
+        static bool wDown, aDown, sDown, dDown, qDown, eDown, shiftDown;
         static Vector2 rightMouseDownPos;
         static bool rightMouseTrackingClick;
+        static bool suppressNextContextClick;
         static double lastTime;
 
         static SceneViewFreeLook()
@@ -34,6 +35,7 @@ namespace Firnanda.WasdSceneNav
             {
                 rightMouseDownPos = e.mousePosition;
                 rightMouseTrackingClick = true;
+                suppressNextContextClick = false;
             }
             else if (e.type == EventType.MouseDrag && e.button == 1)
             {
@@ -52,12 +54,23 @@ namespace Firnanda.WasdSceneNav
                     }
                     else
                     {
-                        wDown = aDown = sDown = dDown = shiftDown = false;
+                        wDown = aDown = sDown = dDown = qDown = eDown = shiftDown = false;
                     }
-                    e.Use();
+
+                    // JANGAN e.Use() di sini. Unity's ShortcutManager (Trigger.HandleKeyEvent) mengabaikan
+                    // event bertipe Used, jadi meng-consume MouseUp bikin clutch shortcut "Fly Mode" (Mouse1)
+                    // nggak pernah menerima stage End -> CameraFlyModeContext tetap active selamanya, dan
+                    // W/A/S/D + Q/E bawaan Unity terus jalan walau klik kanan udah dilepas.
+                    suppressNextContextClick = true;
                     sceneView.Repaint();
-                    Debug.Log($"[WasdSceneNav] Navigation mode {(navModeActive ? "ON" : "OFF")}");
                 }
+            }
+            else if (e.type == EventType.ContextClick && suppressNextContextClick)
+            {
+                // Tekan context menu yang muncul dari klik kanan yang barusan dipakai buat toggle.
+                // Aman di-consume: ContextClick bukan event yang dipakai ShortcutManager.
+                suppressNextContextClick = false;
+                e.Use();
             }
 
             if (navModeActive && (e.type == EventType.KeyDown || e.type == EventType.KeyUp))
@@ -69,6 +82,8 @@ namespace Firnanda.WasdSceneNav
                     case KeyCode.A: aDown = isDown; e.Use(); break;
                     case KeyCode.S: sDown = isDown; e.Use(); break;
                     case KeyCode.D: dDown = isDown; e.Use(); break;
+                    case KeyCode.E: eDown = isDown; e.Use(); break;
+                    case KeyCode.Q: qDown = isDown; e.Use(); break;
                     case KeyCode.LeftShift:
                     case KeyCode.RightShift:
                         shiftDown = isDown;
@@ -114,6 +129,8 @@ namespace Firnanda.WasdSceneNav
             if (sDown) dir -= camTransform.forward;
             if (dDown) dir += camTransform.right;
             if (aDown) dir -= camTransform.right;
+            if (eDown) dir += Vector3.up;
+            if (qDown) dir -= Vector3.up;
 
             if (dir == Vector3.zero) return Vector3.zero;
 
