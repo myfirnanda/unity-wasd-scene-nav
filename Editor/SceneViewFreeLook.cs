@@ -31,8 +31,6 @@ namespace Firnanda.WasdSceneNav
         {
             Event e = Event.current;
 
-            Diagnostics.Record(e);
-
             if (e.type == EventType.MouseDown && e.button == 1)
             {
                 rightMouseDownPos = e.mousePosition;
@@ -65,6 +63,7 @@ namespace Firnanda.WasdSceneNav
                     // W/A/S/D + Q/E bawaan Unity terus jalan walau klik kanan udah dilepas.
                     suppressNextContextClick = true;
                     sceneView.Repaint();
+                    Debug.Log($"[WasdSceneNav] Navigation mode {(navModeActive ? "ON" : "OFF")}");
                 }
             }
             else if (e.type == EventType.ContextClick && suppressNextContextClick)
@@ -101,18 +100,9 @@ namespace Firnanda.WasdSceneNav
             Handles.BeginGUI();
             var style = new GUIStyle(EditorStyles.boldLabel);
             style.normal.textColor = navModeActive ? Color.green : Color.gray;
-            GUI.Label(new Rect(10, sceneView.position.height - 60, 420, 20),
+            GUI.Label(new Rect(10, sceneView.position.height - 40, 320, 20),
                 navModeActive ? "WASD NAV: ON (klik kanan buat matiin)" : "WASD NAV: OFF (klik kanan buat nyalain)",
                 style);
-
-            // Diagnostik sementara: tampilkan state live biar ketahuan event mana yang nyampe.
-            var diag = new GUIStyle(EditorStyles.label);
-            diag.normal.textColor = Color.yellow;
-            GUI.Label(new Rect(10, sceneView.position.height - 40, 420, 20),
-                $"keys W{(wDown ? 1 : 0)} A{(aDown ? 1 : 0)} S{(sDown ? 1 : 0)} D{(dDown ? 1 : 0)} " +
-                $"Q{(qDown ? 1 : 0)} E{(eDown ? 1 : 0)} | keyDownSeen={Diagnostics.keyDownSeen} " +
-                $"| focus={(EditorWindow.focusedWindow == sceneView ? "SceneView" : "OTHER")}",
-                diag);
             Handles.EndGUI();
         }
 
@@ -130,40 +120,6 @@ namespace Firnanda.WasdSceneNav
             {
                 sv.pivot += move;
                 sv.Repaint();
-            }
-        }
-
-        // Diagnostik sementara -- dilepas lagi begitu akar masalahnya ketahuan.
-        internal static class Diagnostics
-        {
-            internal static int keyDownSeen;
-
-            internal static void Record(Event e)
-            {
-                if (e.type == EventType.KeyDown || e.type == EventType.KeyUp)
-                {
-                    switch (e.keyCode)
-                    {
-                        case KeyCode.W:
-                        case KeyCode.A:
-                        case KeyCode.S:
-                        case KeyCode.D:
-                        case KeyCode.Q:
-                        case KeyCode.E:
-                            if (e.type == EventType.KeyDown) keyDownSeen++;
-                            Debug.Log($"[WasdNav-DIAG] {e.type} {e.keyCode} | navMode={(navModeActive ? "ON" : "OFF")}");
-                            break;
-                    }
-                }
-                else if (e.button == 1 &&
-                         (e.type == EventType.MouseDown || e.type == EventType.MouseUp || e.type == EventType.ContextClick))
-                {
-                    Debug.Log($"[WasdNav-DIAG] {e.type} button=1 | navMode={(navModeActive ? "ON" : "OFF")}");
-                }
-                else if (e.type == EventType.ContextClick)
-                {
-                    Debug.Log($"[WasdNav-DIAG] ContextClick | navMode={(navModeActive ? "ON" : "OFF")}");
-                }
             }
         }
 
